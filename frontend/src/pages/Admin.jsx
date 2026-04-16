@@ -12,7 +12,9 @@ import {
     MoreHorizontal,
     Plus,
     LayoutDashboard,
-    UserCheck
+    UserCheck,
+    History,
+    Clock
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -26,10 +28,25 @@ const Admin = () => {
     });
     const [leads, setLeads] = useState([]);
     const [customers, setCustomers] = useState([]);
+    const [archive, setArchive] = useState([]);
     const [advisors, setAdvisors] = useState([]);
     const [plans, setPlans] = useState([]);
     const [loading, setLoading] = useState(true);
+    
+    // Modal States
+    const [showAddAdvisorModal, setShowAddAdvisorModal] = useState(false);
+    const [selectedCustomer, setSelectedCustomer] = useState(null);
+    const [viewingAdvisorLeads, setViewingAdvisorLeads] = useState(null);
+    const [newAdvisor, setNewAdvisor] = useState({
+        full_name: '',
+        email: '',
+        phone: '',
+        expertise: 'General Healthcare'
+    });
+
+
     const navigate = useNavigate();
+
 
     useEffect(() => {
         const fetchAdminData = async () => {
@@ -59,6 +76,7 @@ const Admin = () => {
                 if (leadsData.success) {
                     setLeads(leadsData.leads);
                     setCustomers(leadsData.customers);
+                    setArchive(leadsData.archive || []);
                 }
 
                 // Fetch Advisors
@@ -108,32 +126,37 @@ const Admin = () => {
         }
     };
 
-    const handleCreateTestAdvisor = async () => {
+    const handleAddAdvisor = async (e) => {
+        if (e) e.preventDefault();
         const token = localStorage.getItem('token');
         const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8787/api/v1';
+        
         try {
-            await fetch(`${API_BASE_URL}/admin/advisors`, {
+            const response = await fetch(`${API_BASE_URL}/admin/advisors`, {
                 method: 'POST',
                 headers: { 
                     'Authorization': `Bearer ${token}`,
                     'Content-Type': 'application/json' 
                 },
-                body: JSON.stringify({ email: `advisor_${Date.now()}@oxxy.in`, full_name: 'Expert Advisor', phone: '9876543210' })
+                body: JSON.stringify(newAdvisor)
             });
-            // Refresh advisors
-            const advisorsRes = await fetch(`${API_BASE_URL}/admin/advisors`, {
-                headers: { 'Authorization': `Bearer ${token}` }
-            });
-            const advisorsData = await advisorsRes.json();
-            if (advisorsData.success) setAdvisors(advisorsData.advisors);
+            const data = await response.json();
+            if (data.success) {
+                setShowAddAdvisorModal(false);
+                setNewAdvisor({ full_name: '', email: '', phone: '', expertise: 'General Healthcare' });
+                // Refresh advisors
+                const advisorsRes = await fetch(`${API_BASE_URL}/admin/advisors`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const advisorsData = await advisorsRes.json();
+                if (advisorsData.success) setAdvisors(advisorsData.advisors);
+            }
         } catch (err) {
-            console.error('Failed to create test advisor:', err);
+            console.error('Failed to add advisor:', err);
         }
     };
 
     const handleAssignAdvisor = async (leadEmail, advisorId) => {
-
-
         const token = localStorage.getItem('token');
         const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8787/api/v1';
         
@@ -160,7 +183,40 @@ const Admin = () => {
         }
     };
 
+    const handleUpdateLeadStatus = async (email, lead_status) => {
+        const token = localStorage.getItem('token');
+        const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8787/api/v1';
+        
+        try {
+            const response = await fetch(`${API_BASE_URL}/admin/update-lead-status`, {
+                method: 'POST',
+                headers: { 
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ email, lead_status })
+            });
+            const data = await response.json();
+            if (data.success) {
+                // Refresh leads
+                const leadsRes = await fetch(`${API_BASE_URL}/admin/leads`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const leadsData = await leadsRes.json();
+                if (leadsData.success) setLeads(leadsData.leads);
+            }
+        } catch (err) {
+            console.error('Failed to update lead status:', err);
+        }
+    };
+
+    const handleViewDetails = (customer) => {
+
+        setSelectedCustomer(customer);
+    };
+
     if (loading) {
+
         return (
             <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC]">
                 <div className="w-12 h-12 border-4 border-[#10B981] border-t-transparent rounded-full animate-spin"></div>
@@ -181,18 +237,7 @@ const Admin = () => {
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
                         <button 
-                            onClick={handleCreateTestLead}
-                            className="flex items-center gap-2 px-5 py-2.5 bg-white border border-gray-200 rounded-2xl text-sm font-bold text-gray-700 hover:bg-gray-50 transition-all shadow-sm"
-                        >
-                            <UserPlus className="w-4 h-4 text-emerald-500" />
-                            Create Test Lead
-                        </button>
-                        <button className="flex items-center gap-2 px-5 py-2.5 bg-white border border-gray-200 rounded-2xl text-sm font-bold text-gray-700 hover:bg-gray-50 transition-all shadow-sm">
-                            <Filter className="w-4 h-4" />
-                            Filters
-                        </button>
-                        <button 
-                            onClick={handleCreateTestAdvisor}
+                            onClick={() => setShowAddAdvisorModal(true)}
                             className="flex items-center gap-2 px-5 py-2.5 bg-[#10B981] rounded-2xl text-sm font-bold text-white hover:bg-[#059669] transition-all shadow-lg shadow-emerald-500/20"
                         >
                             <Plus className="w-4 h-4" />
@@ -200,6 +245,7 @@ const Admin = () => {
                         </button>
                     </div>
                 </div>
+
 
                 {/* Stats Grid */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
@@ -239,6 +285,7 @@ const Admin = () => {
                     <TabButton active={activeTab === 'customers'} onClick={() => setActiveTab('customers')} label="Customers" icon={<UserCheck className="w-4 h-4" />} />
                     <TabButton active={activeTab === 'advisors'} onClick={() => setActiveTab('advisors')} label="Advisors" icon={<UserPlus className="w-4 h-4" />} />
                     <TabButton active={activeTab === 'plans'} onClick={() => setActiveTab('plans')} label="Plans" icon={<Package className="w-4 h-4" />} />
+                    <TabButton active={activeTab === 'archive'} onClick={() => setActiveTab('archive')} label="Archive" icon={<History className="w-4 h-4" />} />
                 </div>
 
                 {/* Content Area */}
@@ -249,15 +296,219 @@ const Admin = () => {
                     transition={{ duration: 0.4 }}
                     className="space-y-6"
                 >
-                    {activeTab === 'leads' && <LeadsList leads={leads} advisors={advisors} handleAssignAdvisor={handleAssignAdvisor} />}
-                    {activeTab === 'customers' && <CustomersList customers={customers} />}
-                    {activeTab === 'advisors' && <AdvisorsGrid advisors={advisors} />}
+                    {activeTab === 'leads' && (
+                        <LeadsList 
+                            leads={leads} 
+                            advisors={advisors} 
+                            handleAssignAdvisor={handleAssignAdvisor} 
+                            handleUpdateLeadStatus={handleUpdateLeadStatus}
+                        />
+                    )}
+                    {activeTab === 'customers' && <CustomersList customers={customers} onViewDetails={handleViewDetails} />}
+                    {activeTab === 'archive' && <ArchiveList archive={archive} />}
+                    {activeTab === 'advisors' && (
+                        <AdvisorsGrid 
+                            advisors={advisors} 
+                            onAdd={() => setShowAddAdvisorModal(true)} 
+                            onViewLeads={(adv) => setViewingAdvisorLeads(adv)}
+                        />
+                    )}
                     {activeTab === 'plans' && <PlansGrid plans={plans} />}
                 </motion.div>
             </div>
+
+            {/* Modals */}
+            <AnimatePresence>
+                {/* ... existing modals ... */}
+                {viewingAdvisorLeads && (
+                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-black/40 backdrop-blur-sm">
+                        <motion.div 
+                            initial={{ scale: 0.9, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            exit={{ scale: 0.9, opacity: 0 }}
+                            className="bg-white w-full max-w-2xl rounded-[2.5rem] shadow-2xl overflow-hidden"
+                        >
+                            <div className="p-10">
+                                <div className="flex items-center justify-between mb-8">
+                                    <div className="text-left">
+                                        <h3 className="text-2xl font-black text-gray-900">Leads for {viewingAdvisorLeads.full_name}</h3>
+                                        <p className="text-gray-500 font-medium">Tracking conversion progress</p>
+                                    </div>
+                                    <button 
+                                        onClick={() => setViewingAdvisorLeads(null)}
+                                        className="p-3 bg-gray-50 rounded-2xl hover:bg-gray-100 transition-all"
+                                    >
+                                        <Plus className="w-6 h-6 rotate-45 text-gray-400" />
+                                    </button>
+                                </div>
+
+                                <div className="space-y-3 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
+                                    {leads.filter(l => l.assigned_advisor_id === viewingAdvisorLeads.id).length > 0 ? (
+                                        leads.filter(l => l.assigned_advisor_id === viewingAdvisorLeads.id).map((lead, idx) => (
+                                            <div key={idx} className="flex items-center justify-between p-5 border border-gray-100 rounded-2xl hover:border-[#10B981] transition-all">
+                                                <div className="flex items-center gap-4">
+                                                    <div className="w-12 h-12 bg-gray-50 rounded-xl flex items-center justify-center text-gray-400 font-bold">
+                                                        {lead.email[0].toUpperCase()}
+                                                    </div>
+                                                    <div className="text-left">
+                                                        <p className="font-bold text-gray-900">{lead.email}</p>
+                                                        <p className="text-xs text-[#10B981] font-bold uppercase tracking-widest">Active Lead</p>
+                                                    </div>
+                                                </div>
+                                                <button className="px-4 py-2 bg-emerald-50 text-[#10B981] font-bold text-xs rounded-xl hover:bg-emerald-100 transition-colors">
+                                                    Contact
+                                                </button>
+                                            </div>
+                                        ))
+                                    ) : (
+                                        <div className="py-12 text-center">
+                                            <div className="w-16 h-16 bg-gray-50 rounded-3xl flex items-center justify-center mx-auto mb-4 text-gray-300">
+                                                <Users className="w-8 h-8" />
+                                            </div>
+                                            <p className="text-gray-400 font-bold italic">No leads assigned to this advisor yet.</p>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </motion.div>
+                    </div>
+                )}
+                {showAddAdvisorModal && (
+                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-black/40 backdrop-blur-sm">
+                        <motion.div 
+                            initial={{ scale: 0.9, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            exit={{ scale: 0.9, opacity: 0 }}
+                            className="bg-white w-full max-w-lg rounded-[2.5rem] shadow-2xl overflow-hidden"
+                        >
+                            <div className="px-10 py-10">
+                                <h3 className="text-2xl font-black text-gray-900 mb-2 text-left">Add New Advisor</h3>
+                                <p className="text-gray-500 mb-8 font-medium text-left">Create a new healthcare expert profile.</p>
+
+                                <form onSubmit={handleAddAdvisor} className="space-y-5">
+                                    <div className="space-y-1.5 text-left">
+                                        <label className="text-xs font-bold text-gray-400 uppercase tracking-widest ml-1">Full Name</label>
+                                        <input 
+                                            required
+                                            value={newAdvisor.full_name}
+                                            onChange={(e) => setNewAdvisor({...newAdvisor, full_name: e.target.value})}
+                                            type="text" 
+                                            className="w-full bg-gray-50 border-none rounded-2xl py-3.5 px-5 focus:ring-2 focus:ring-emerald-500/20 text-gray-900 font-bold placeholder:text-gray-300 transition-all"
+                                            placeholder="Amit Kumar"
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5 text-left">
+                                        <label className="text-xs font-bold text-gray-400 uppercase tracking-widest ml-1">Email Address</label>
+                                        <input 
+                                            required
+                                            value={newAdvisor.email}
+                                            onChange={(e) => setNewAdvisor({...newAdvisor, email: e.target.value})}
+                                            type="email" 
+                                            className="w-full bg-gray-50 border-none rounded-2xl py-3.5 px-5 focus:ring-2 focus:ring-emerald-500/20 text-gray-900 font-bold placeholder:text-gray-300 transition-all"
+                                            placeholder="amit@oxxy.in"
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5 text-left">
+                                        <label className="text-xs font-bold text-gray-400 uppercase tracking-widest ml-1">Phone Number</label>
+                                        <input 
+                                            required
+                                            value={newAdvisor.phone}
+                                            onChange={(e) => setNewAdvisor({...newAdvisor, phone: e.target.value})}
+                                            type="tel" 
+                                            className="w-full bg-gray-50 border-none rounded-2xl py-3.5 px-5 focus:ring-2 focus:ring-emerald-500/20 text-gray-900 font-bold placeholder:text-gray-300 transition-all"
+                                            placeholder="9876543210"
+                                        />
+                                    </div>
+
+                                    <div className="flex gap-4 pt-6">
+                                        <button 
+                                            type="button"
+                                            onClick={() => setShowAddAdvisorModal(false)}
+                                            className="flex-1 py-4 bg-gray-50 text-gray-500 rounded-2xl font-bold hover:bg-gray-100 transition-all"
+                                        >
+                                            Cancel
+                                        </button>
+                                        <button 
+                                            type="submit"
+                                            className="flex-[1.5] py-4 bg-[#10B981] text-white rounded-2xl font-bold shadow-lg shadow-emerald-500/20 hover:bg-emerald-600 transition-all"
+                                        >
+                                            Create Advisor Profile
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </motion.div>
+                    </div>
+                )}
+
+                {selectedCustomer && (
+                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-black/40 backdrop-blur-sm">
+                        <motion.div 
+                            initial={{ scale: 0.9, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            exit={{ scale: 0.9, opacity: 0 }}
+                            className="bg-white w-full max-w-2xl rounded-[2.5rem] shadow-2xl overflow-hidden"
+                        >
+                            <div className="p-10">
+                                <div className="flex items-center justify-between mb-8">
+                                    <div className="flex items-center gap-4">
+                                        <div className="w-16 h-16 bg-emerald-100 rounded-2xl flex items-center justify-center text-[#10B981] font-black text-2xl">
+                                            {selectedCustomer.full_name ? selectedCustomer.full_name[0] : 'U'}
+                                        </div>
+                                        <div className="text-left">
+                                            <h3 className="text-2xl font-black text-gray-900">{selectedCustomer.full_name || 'Oxxy User'}</h3>
+                                            <p className="text-gray-500 font-medium">{selectedCustomer.email}</p>
+                                        </div>
+                                    </div>
+                                    <button 
+                                        onClick={() => setSelectedCustomer(null)}
+                                        className="p-3 bg-gray-50 rounded-2xl hover:bg-gray-100 transition-all"
+                                    >
+                                        <Plus className="w-6 h-6 rotate-45 text-gray-400" />
+                                    </button>
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-6 mb-10">
+                                    <div className="p-5 bg-gray-50 rounded-3xl text-left">
+                                        <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Phone Number</p>
+                                        <p className="font-black text-gray-900">{selectedCustomer.phone || 'Not provided'}</p>
+                                    </div>
+                                    <div className="p-5 bg-gray-50 rounded-3xl text-left">
+                                        <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Total Spent</p>
+                                        <p className="font-black text-[#10B981]">₹{selectedCustomer.active_plans?.reduce((acc, p) => acc + p.amount, 0).toLocaleString('en-IN')}</p>
+                                    </div>
+                                </div>
+
+                                <h4 className="text-lg font-black text-gray-900 mb-4 text-left">Order History</h4>
+                                <div className="space-y-3 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
+                                    {selectedCustomer.active_plans?.map((order, idx) => (
+                                        <div key={idx} className="flex items-center justify-between p-4 border border-gray-100 rounded-2xl hover:border-emerald-200 transition-all">
+                                            <div className="flex items-center gap-4">
+                                                <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-500">
+                                                    <Package className="w-5 h-5" />
+                                                </div>
+                                                <div className="text-left">
+                                                    <p className="font-bold text-gray-900">{order.plans?.title}</p>
+                                                    <p className="text-xs text-gray-400 font-bold">{new Date(order.created_at).toLocaleDateString()}</p>
+                                                </div>
+                                            </div>
+                                            <div className="text-right text-left">
+                                                <p className="font-black text-gray-900">₹{order.amount}</p>
+                                                <span className="text-[10px] font-black uppercase text-emerald-500 tracking-widest">Successful</span>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
         </div>
     );
 };
+
+
 
 
 const StatCard = ({ icon, label, value, trend, bgColor }) => (
@@ -286,7 +537,7 @@ const TabButton = ({ active, onClick, label, icon }) => (
     </button>
 );
 
-const LeadsList = ({ leads, advisors, handleAssignAdvisor }) => (
+const LeadsList = ({ leads, advisors, handleAssignAdvisor, handleUpdateLeadStatus }) => (
 
     <div className="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden text-left">
         <div className="p-6 border-b border-gray-50 flex items-center justify-between">
@@ -311,7 +562,7 @@ const LeadsList = ({ leads, advisors, handleAssignAdvisor }) => (
                     </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
-                    {leads.map((lead, idx) => (
+                    {leads.filter(l => l.lead_status !== 'converted' && l.lead_status !== 'closed').map((lead, idx) => (
                         <tr key={idx} className="hover:bg-gray-50/80 transition-colors">
                             <td className="px-6 py-5">
                                 <div className="flex items-center gap-3">
@@ -339,16 +590,22 @@ const LeadsList = ({ leads, advisors, handleAssignAdvisor }) => (
                                         onChange={(e) => handleAssignAdvisor(lead.email, e.target.value)}
                                         defaultValue={lead.assigned_advisor_id || ""}
                                     >
-                                        <option value="">Select Advisor</option>
+                                        <option value="">Advisor</option>
                                         {advisors.map(adv => (
                                             <option key={adv.id} value={adv.id}>{adv.full_name}</option>
                                         ))}
                                     </select>
                                     <button 
-                                        onClick={() => handleAssignAdvisor(lead.email, 'recommended')}
-                                        className="px-4 py-1.5 bg-emerald-50 text-[#10B981] rounded-xl text-xs font-black hover:bg-emerald-100 transition-colors uppercase tracking-tight"
+                                        onClick={() => handleUpdateLeadStatus(lead.email, 'converted')}
+                                        className="px-4 py-1.5 bg-emerald-50 text-[#10B981] rounded-xl text-[10px] font-black hover:bg-emerald-100 transition-colors uppercase tracking-tight"
                                     >
-                                        Assign
+                                        Converted
+                                    </button>
+                                    <button 
+                                        onClick={() => handleUpdateLeadStatus(lead.email, 'closed')}
+                                        className="px-4 py-1.5 bg-gray-50 text-gray-400 rounded-xl text-[10px] font-black hover:bg-gray-100 transition-colors uppercase tracking-tight"
+                                    >
+                                        Close
                                     </button>
                                 </div>
                                 <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
@@ -370,7 +627,7 @@ const LeadsList = ({ leads, advisors, handleAssignAdvisor }) => (
     </div>
 );
 
-const CustomersList = ({ customers }) => (
+const CustomersList = ({ customers, onViewDetails }) => (
     <div className="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
         <div className="p-6 border-b border-gray-50">
             <h3 className="text-lg font-bold text-gray-900">Active Customers</h3>
@@ -405,7 +662,12 @@ const CustomersList = ({ customers }) => (
                                 ₹{customer.active_plans?.reduce((acc, p) => acc + p.amount, 0).toLocaleString('en-IN')}
                             </td>
                             <td className="px-6 py-5 text-right">
-                                <button className="text-[#10B981] font-bold text-sm hover:underline">View Details</button>
+                                <button 
+                                    onClick={() => onViewDetails(customer)}
+                                    className="text-[#10B981] font-bold text-sm hover:underline"
+                                >
+                                    View Details
+                                </button>
                             </td>
                         </tr>
                     ))}
@@ -420,49 +682,60 @@ const CustomersList = ({ customers }) => (
     </div>
 );
 
-const AdvisorsGrid = ({ advisors }) => (
+const AdvisorsGrid = ({ advisors, onAdd, onViewLeads }) => (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {advisors.map((advisor, idx) => (
             <motion.div 
                 key={idx}
                 whileHover={{ y: -5 }}
-                className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm relative overflow-hidden text-left"
+                className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm relative overflow-hidden text-left group"
             >
                 <div className="absolute top-0 right-0 p-4">
-                    <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+                    <div className="w-8 h-8 bg-emerald-50 rounded-full flex items-center justify-center">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                    </div>
                 </div>
                 <div className="flex items-center gap-4 mb-6">
-                    <div className="w-16 h-16 bg-blue-100 rounded-2xl flex items-center justify-center text-blue-600 font-black text-xl">
+                    <div className="w-16 h-16 bg-blue-100/50 rounded-2xl flex items-center justify-center text-blue-600 font-black text-xl">
                         {advisor.full_name ? advisor.full_name[0] : 'A'}
                     </div>
                     <div>
-                        <h4 className="font-black text-gray-900 leading-tight">{advisor.full_name || 'Expert Advisor'}</h4>
-                        <p className="text-sm text-gray-500">ID: ADV_{advisor.id?.slice(0, 4)}</p>
+                        <h4 className="font-black text-gray-900 leading-tight group-hover:text-[#10B981] transition-colors">{advisor.full_name || 'Expert Advisor'}</h4>
+                        <p className="text-sm text-gray-400 font-bold uppercase tracking-tighter">Advisor Profile</p>
                     </div>
                 </div>
                 <div className="space-y-3 mb-6">
-                    <div className="flex justify-between text-sm">
-                        <span className="text-gray-400">Email</span>
-                        <span className="font-medium text-gray-900">{advisor.email}</span>
+                    <div className="flex justify-between items-center text-sm">
+                        <span className="text-gray-400 font-medium">Contact</span>
+                        <span className="font-bold text-gray-700">{advisor.email}</span>
                     </div>
-                    <div className="flex justify-between text-sm">
-                        <span className="text-gray-400">Phone</span>
-                        <span className="font-medium text-gray-900">{advisor.phone || 'N/A'}</span>
+                    <div className="flex justify-between items-center text-sm">
+                        <span className="text-gray-400 font-medium">Expertise</span>
+                        <span className="font-bold text-[#10B981]">{advisor.expertise || 'Healthcare'}</span>
                     </div>
                 </div>
-                <button className="w-full py-3 bg-gray-50 rounded-2xl text-sm font-bold text-gray-900 hover:bg-gray-100 transition-colors">
-                    Assign Leads
+                <button 
+                    onClick={() => onViewLeads(advisor)}
+                    className="w-full py-4 bg-gray-50 rounded-2xl text-sm font-bold text-gray-900 hover:bg-gray-100 transition-colors flex items-center justify-center gap-2"
+                >
+                    <Users className="w-4 h-4" />
+                    View Assigned Leads
                 </button>
             </motion.div>
         ))}
-        <button className="bg-white p-6 rounded-3xl border-2 border-dashed border-gray-100 flex flex-col items-center justify-center text-gray-400 hover:border-[#10B981] hover:text-[#10B981] transition-all group min-h-[200px]">
-            <div className="w-12 h-12 rounded-full bg-gray-50 group-hover:bg-emerald-50 flex items-center justify-center mb-3">
-                <Plus className="w-6 h-6" />
+        <button 
+            onClick={onAdd}
+            className="bg-white p-6 rounded-[2.5rem] border-2 border-dashed border-gray-100 flex flex-col items-center justify-center text-gray-400 hover:border-[#10B981] hover:text-[#10B981] transition-all group min-h-[300px]"
+        >
+            <div className="w-16 h-16 rounded-3xl bg-gray-50 group-hover:bg-emerald-50 flex items-center justify-center mb-4 transition-all group-hover:scale-110">
+                <Plus className="w-8 h-8" />
             </div>
-            <span className="font-bold">Add New Advisor</span>
+            <span className="font-black text-lg tracking-tight">Add New Advisor</span>
+            <p className="text-sm font-medium mt-1 text-gray-300">Expand your expert panel</p>
         </button>
     </div>
 );
+
 
 const PlansGrid = ({ plans }) => (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -480,6 +753,77 @@ const PlansGrid = ({ plans }) => (
                 </div>
             </div>
         ))}
+    </div>
+);
+
+const ArchiveList = ({ archive }) => (
+    <div className="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden text-left">
+        <div className="p-6 border-b border-gray-50 flex items-center justify-between">
+            <h3 className="text-lg font-bold text-gray-900">Lead Archive</h3>
+            <span className="px-3 py-1 bg-gray-100 text-gray-600 rounded-full text-xs font-bold">
+                {archive.length} Resolved Cases
+            </span>
+        </div>
+        <div className="overflow-x-auto">
+            <table className="w-full text-left">
+                <thead className="bg-gray-50/50">
+                    <tr>
+                        <th className="px-6 py-4 text-xs font-black text-gray-400 uppercase tracking-widest">Lead Details</th>
+                        <th className="px-6 py-4 text-xs font-black text-gray-400 uppercase tracking-widest">Outcome</th>
+                        <th className="px-6 py-4 text-xs font-black text-gray-400 uppercase tracking-widest">Responsible Advisor</th>
+                        <th className="px-6 py-4 text-xs font-black text-gray-400 uppercase tracking-widest text-right">Closed On</th>
+                    </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-50">
+                    {archive.length > 0 ? archive.map((lead, idx) => (
+                        <tr key={idx} className="hover:bg-gray-50/50 transition-colors">
+                            <td className="px-6 py-5">
+                                <div className="flex items-center gap-3">
+                                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold ${lead.lead_status === 'converted' ? 'bg-emerald-50 text-emerald-500' : 'bg-gray-100 text-gray-400'}`}>
+                                        {lead.email[0].toUpperCase()}
+                                    </div>
+                                    <div>
+                                        <p className="font-bold text-gray-900">{lead.email}</p>
+                                        <p className="text-xs text-gray-400">{lead.full_name || 'Prospect User'}</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td className="px-6 py-5">
+                                <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${
+                                    lead.lead_status === 'converted' 
+                                        ? 'bg-emerald-50 text-emerald-500' 
+                                        : 'bg-gray-50 text-gray-400'
+                                }`}>
+                                    {lead.lead_status || 'Closed'}
+                                </span>
+                            </td>
+                            <td className="px-6 py-5">
+                                <div className="flex items-center gap-2">
+                                    <div className="w-6 h-6 bg-blue-50 rounded-lg flex items-center justify-center text-blue-500 font-bold text-[10px]">
+                                        {lead.assigned_advisor?.full_name[0] || 'A'}
+                                    </div>
+                                    <span className="text-sm font-bold text-gray-700">
+                                        {lead.assigned_advisor?.full_name || 'Unassigned / System'}
+                                    </span>
+                                </div>
+                            </td>
+                            <td className="px-6 py-5 text-right text-sm text-gray-400 font-medium">
+                                {new Date(lead.created_at).toLocaleDateString()}
+                            </td>
+                        </tr>
+                    )) : (
+                        <tr>
+                            <td colSpan="4" className="py-20 text-center">
+                                <div className="w-16 h-16 bg-gray-50 rounded-3xl flex items-center justify-center mx-auto mb-4 text-gray-200">
+                                    <History className="w-8 h-8" />
+                                </div>
+                                <p className="text-gray-400 font-bold">No archived leads yet.</p>
+                            </td>
+                        </tr>
+                    )}
+                </tbody>
+            </table>
+        </div>
     </div>
 );
 

@@ -69,20 +69,28 @@ exports.getLeads = async (req, res) => {
       paidOrdersMap.get(o.user_email).push(o);
     });
 
-    // A lead is a user with no PAID orders
-    const leads = users.filter(u => !paidOrdersMap.has(u.email)).map(u => ({
+    // 1. Leads: No PAID orders AND lead_status is 'lead' (or null for legacy)
+    const leads = users.filter(u => !paidOrdersMap.has(u.email) && (u.lead_status === 'lead' || !u.lead_status)).map(u => ({
       ...u,
       status: 'LEAD',
-      potential_saving: '₹40,000 - ₹1,40,000' // Placeholder logic as requested
+      potential_saving: '₹40,000 - ₹1,40,000'
     }));
 
+    // 2. Customers: Anyone with a PAID order
     const customers = users.filter(u => paidOrdersMap.has(u.email)).map(u => ({
       ...u,
       status: 'CUSTOMER',
-      active_plans: paidOrdersMap.get(u.email)
+      active_plans: paidOrdersMap.get(u.email) || []
     }));
 
-    res.json({ success: true, leads, customers });
+    // 3. Archive: Manually converted or closed leads
+    const archive = users.filter(u => u.lead_status === 'converted' || u.lead_status === 'closed').map(u => ({
+      ...u,
+      // Find advisor name for comparison
+      assigned_advisor: users.find(adv => adv.id === u.assigned_advisor_id)
+    }));
+
+    res.json({ success: true, leads, customers, archive });
   } catch (err) {
     console.error('[Admin Leads Error]', err.message);
     res.status(500).json({ error: 'Failed to fetch leads' });
@@ -159,3 +167,22 @@ exports.assignAdvisor = async (req, res) => {
     }
 };
 
+/**
+ * Update Lead Status (active, converted, closed)
+ */
+exports.updateLeadStatus = async (req, res) => {
+    try {
+        const { email, lead_status } = req.body;
+        
+        const { error } = await supabase
+            .from('users')
+            .update({ lead_status })
+            .eq('email', email);
+        
+        if (error) throw error;
+        res.json({ success: true, message: `Lead marked as ${lead_status}` });
+    } catch (err) {
+        console.error('[Update Lead Status Error]', err.message);
+        res.status(500).json({ error: 'Failed to update lead status' });
+    }
+};

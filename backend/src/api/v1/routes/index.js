@@ -31,6 +31,7 @@ router.get('/admin/advisors', authMiddleware, adminMiddleware, adminController.g
 router.post('/admin/advisors', authMiddleware, adminMiddleware, adminController.createAdvisor);
 router.get('/admin/plans', authMiddleware, adminMiddleware, adminController.getPlans);
 router.post('/admin/assign-advisor', authMiddleware, adminMiddleware, adminController.assignAdvisor);
+router.post('/admin/update-lead-status', authMiddleware, adminMiddleware, adminController.updateLeadStatus);
 
 module.exports = router;
 
