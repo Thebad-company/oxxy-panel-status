@@ -267,7 +267,7 @@ const Checkout = () => {
 
           {/* Right Column - Order Summary */}
           <div className="w-full lg:w-[450px]">
-             <div className="bg-white p-8 rounded-3xl shadow-lg border border-gray-100 sticky top-32">
+             <div className="bg-white p-6 md:p-8 rounded-3xl shadow-lg border border-gray-100 sticky top-32">
                 <h2 className="font-heading text-xl font-bold mb-6">Order Summary</h2>
                 
                 <div className="space-y-4 mb-6 max-h-64 overflow-y-auto pr-2">

@@ -228,17 +228,17 @@ const Admin = () => {
         <div className="min-h-screen bg-[#F8FAFC] pt-28 pb-12">
             <div className="container mx-auto px-6 max-w-7xl">
                 {/* Header */}
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-10 text-left">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10 text-left">
                     <div>
-                        <h1 className="text-4xl font-black text-gray-900 tracking-tight font-heading">
+                        <h1 className="text-3xl md:text-4xl font-black text-gray-900 tracking-tight font-heading">
                             Admin <span className="text-[#10B981]">Panel</span>
                         </h1>
-                        <p className="text-gray-500 mt-1">Manage leads, advisors and active healthcare plans.</p>
+                        <p className="text-gray-500 mt-1 max-w-md">Manage leads, advisors and active healthcare plans from one place.</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
                         <button 
                             onClick={() => setShowAddAdvisorModal(true)}
-                            className="flex items-center gap-2 px-5 py-2.5 bg-[#10B981] rounded-2xl text-sm font-bold text-white hover:bg-[#059669] transition-all shadow-lg shadow-emerald-500/20"
+                            className="flex items-center justify-center gap-2 px-6 py-3 bg-[#10B981] rounded-2xl text-sm font-bold text-white hover:bg-[#059669] transition-all shadow-lg shadow-emerald-500/20 w-full sm:w-auto"
                         >
                             <Plus className="w-4 h-4" />
                             Add Advisor
@@ -280,12 +280,14 @@ const Admin = () => {
                 </div>
 
                 {/* Tabs */}
-                <div className="bg-white rounded-3xl p-2 shadow-sm border border-gray-100 mb-8 inline-flex gap-2">
-                    <TabButton active={activeTab === 'leads'} onClick={() => setActiveTab('leads')} label="Leads" icon={<Users className="w-4 h-4" />} />
-                    <TabButton active={activeTab === 'customers'} onClick={() => setActiveTab('customers')} label="Customers" icon={<UserCheck className="w-4 h-4" />} />
-                    <TabButton active={activeTab === 'advisors'} onClick={() => setActiveTab('advisors')} label="Advisors" icon={<UserPlus className="w-4 h-4" />} />
-                    <TabButton active={activeTab === 'plans'} onClick={() => setActiveTab('plans')} label="Plans" icon={<Package className="w-4 h-4" />} />
-                    <TabButton active={activeTab === 'archive'} onClick={() => setActiveTab('archive')} label="Archive" icon={<History className="w-4 h-4" />} />
+                <div className="flex overflow-x-auto pb-2 mb-8 -mx-6 md:mx-0 px-6 md:px-0 no-scrollbar">
+                    <div className="bg-white rounded-3xl p-1.5 shadow-sm border border-gray-100 flex gap-1 min-w-max">
+                        <TabButton active={activeTab === 'leads'} onClick={() => setActiveTab('leads')} label="Leads" icon={<Users className="w-4 h-4" />} />
+                        <TabButton active={activeTab === 'customers'} onClick={() => setActiveTab('customers')} label="Customers" icon={<UserCheck className="w-4 h-4" />} />
+                        <TabButton active={activeTab === 'advisors'} onClick={() => setActiveTab('advisors')} label="Advisors" icon={<UserPlus className="w-4 h-4" />} />
+                        <TabButton active={activeTab === 'plans'} onClick={() => setActiveTab('plans')} label="Plans" icon={<Package className="w-4 h-4" />} />
+                        <TabButton active={activeTab === 'archive'} onClick={() => setActiveTab('archive')} label="Archive" icon={<History className="w-4 h-4" />} />
+                    </div>
                 </div>
 
                 {/* Content Area */}
@@ -328,11 +330,11 @@ const Admin = () => {
                             exit={{ scale: 0.9, opacity: 0 }}
                             className="bg-white w-full max-w-2xl rounded-[2.5rem] shadow-2xl overflow-hidden"
                         >
-                            <div className="p-10">
+                            <div className="p-6 md:p-10">
                                 <div className="flex items-center justify-between mb-8">
                                     <div className="text-left">
-                                        <h3 className="text-2xl font-black text-gray-900">Leads for {viewingAdvisorLeads.full_name}</h3>
-                                        <p className="text-gray-500 font-medium">Tracking conversion progress</p>
+                                        <h3 className="text-xl md:text-2xl font-black text-gray-900">Leads for {viewingAdvisorLeads.full_name}</h3>
+                                        <p className="text-sm text-gray-500 font-medium">Tracking conversion progress</p>
                                     </div>
                                     <button 
                                         onClick={() => setViewingAdvisorLeads(null)}
@@ -528,31 +530,30 @@ const StatCard = ({ icon, label, value, trend, bgColor }) => (
 const TabButton = ({ active, onClick, label, icon }) => (
     <button 
         onClick={onClick}
-        className={`flex items-center gap-2 px-6 py-2.5 rounded-2xl transition-all font-bold text-sm ${
+        className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl transition-all font-bold text-sm whitespace-nowrap ${
             active ? 'bg-[#10B981] text-white shadow-md' : 'text-gray-500 hover:bg-gray-50'
         }`}
     >
         {icon}
-        {label}
+                                        {label}
     </button>
 );
 
 const LeadsList = ({ leads, advisors, handleAssignAdvisor, handleUpdateLeadStatus }) => (
-
-    <div className="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden text-left">
-        <div className="p-6 border-b border-gray-50 flex items-center justify-between">
+    <div className="bg-white rounded-[2rem] border border-gray-100 shadow-sm overflow-hidden text-left">
+        <div className="p-6 border-b border-gray-50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <h3 className="text-lg font-bold text-gray-900">Recent Leads</h3>
-            <div className="relative">
+            <div className="relative w-full sm:w-auto">
                 <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                 <input 
                     type="text" 
                     placeholder="Search leads..." 
-                    className="pl-10 pr-4 py-2 bg-gray-50 border-none rounded-xl text-sm focus:ring-2 focus:ring-[#10B981] w-64"
+                    className="pl-10 pr-4 py-2 bg-gray-50 border-none rounded-xl text-sm focus:ring-2 focus:ring-[#10B981] w-full sm:w-64"
                 />
             </div>
         </div>
         <div className="overflow-x-auto">
-            <table className="w-full text-left">
+            <table className="w-full text-left min-w-[800px]">
                 <thead className="bg-gray-50/50">
                     <tr>
                         <th className="px-6 py-4 text-xs font-black text-gray-400 uppercase tracking-widest">User Details</th>
@@ -597,43 +598,33 @@ const LeadsList = ({ leads, advisors, handleAssignAdvisor, handleUpdateLeadStatu
                                     </select>
                                     <button 
                                         onClick={() => handleUpdateLeadStatus(lead.email, 'converted')}
-                                        className="px-4 py-1.5 bg-emerald-50 text-[#10B981] rounded-xl text-[10px] font-black hover:bg-emerald-100 transition-colors uppercase tracking-tight"
+                                        className="px-4 py-1.5 bg-emerald-50 text-[#10B981] rounded-xl text-[10px] font-black hover:bg-emerald-100 transition-colors uppercase tracking-tight whitespace-nowrap"
                                     >
                                         Converted
                                     </button>
                                     <button 
                                         onClick={() => handleUpdateLeadStatus(lead.email, 'closed')}
-                                        className="px-4 py-1.5 bg-gray-50 text-gray-400 rounded-xl text-[10px] font-black hover:bg-gray-100 transition-colors uppercase tracking-tight"
+                                        className="px-4 py-1.5 bg-gray-50 text-gray-400 rounded-xl text-[10px] font-black hover:bg-gray-100 transition-colors uppercase tracking-tight whitespace-nowrap"
                                     >
                                         Close
                                     </button>
                                 </div>
-                                <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-                                    <MoreHorizontal className="w-5 h-5 text-gray-400" />
-                                </button>
                             </td>
-
-
                         </tr>
                     ))}
                 </tbody>
             </table>
-            {leads.length === 0 && (
-                <div className="p-20 text-center text-gray-400">
-                    No leads found.
-                </div>
-            )}
         </div>
     </div>
 );
 
 const CustomersList = ({ customers, onViewDetails }) => (
-    <div className="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+    <div className="bg-white rounded-[2rem] border border-gray-100 shadow-sm overflow-hidden">
         <div className="p-6 border-b border-gray-50">
             <h3 className="text-lg font-bold text-gray-900">Active Customers</h3>
         </div>
-        <div className="overflow-x-auto text-left">
-            <table className="w-full text-left">
+        <div className="overflow-x-auto">
+            <table className="w-full text-left min-w-[700px]">
                 <thead className="bg-gray-50/50">
                     <tr>
                         <th className="px-6 py-4 text-xs font-black text-gray-400 uppercase tracking-widest">Customer</th>
@@ -673,17 +664,12 @@ const CustomersList = ({ customers, onViewDetails }) => (
                     ))}
                 </tbody>
             </table>
-            {customers.length === 0 && (
-                <div className="p-20 text-center text-gray-400">
-                    No active customers found.
-                </div>
-            )}
         </div>
     </div>
 );
 
 const AdvisorsGrid = ({ advisors, onAdd, onViewLeads }) => (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {advisors.map((advisor, idx) => (
             <motion.div 
                 key={idx}
@@ -738,7 +724,7 @@ const AdvisorsGrid = ({ advisors, onAdd, onViewLeads }) => (
 
 
 const PlansGrid = ({ plans }) => (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
         {plans.map((plan, idx) => (
             <div key={idx} className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm flex items-center gap-4 text-left">
                 <div className="w-14 h-14 bg-emerald-50 rounded-2xl flex items-center justify-center text-[#10B981]">
@@ -757,7 +743,7 @@ const PlansGrid = ({ plans }) => (
 );
 
 const ArchiveList = ({ archive }) => (
-    <div className="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden text-left">
+    <div className="bg-white rounded-[2rem] border border-gray-100 shadow-sm overflow-hidden text-left">
         <div className="p-6 border-b border-gray-50 flex items-center justify-between">
             <h3 className="text-lg font-bold text-gray-900">Lead Archive</h3>
             <span className="px-3 py-1 bg-gray-100 text-gray-600 rounded-full text-xs font-bold">
@@ -765,7 +751,7 @@ const ArchiveList = ({ archive }) => (
             </span>
         </div>
         <div className="overflow-x-auto">
-            <table className="w-full text-left">
+            <table className="w-full text-left min-w-[800px]">
                 <thead className="bg-gray-50/50">
                     <tr>
                         <th className="px-6 py-4 text-xs font-black text-gray-400 uppercase tracking-widest">Lead Details</th>
@@ -798,17 +784,12 @@ const ArchiveList = ({ archive }) => (
                                 </span>
                             </td>
                             <td className="px-6 py-5">
-                                <div className="flex items-center gap-2">
-                                    <div className="w-6 h-6 bg-blue-50 rounded-lg flex items-center justify-center text-blue-500 font-bold text-[10px]">
-                                        {lead.assigned_advisor?.full_name[0] || 'A'}
-                                    </div>
-                                    <span className="text-sm font-bold text-gray-700">
-                                        {lead.assigned_advisor?.full_name || 'Unassigned / System'}
-                                    </span>
-                                </div>
+                                <p className="text-sm font-bold text-gray-700">
+                                    {lead.advisors?.full_name || 'Unassigned'}
+                                </p>
                             </td>
                             <td className="px-6 py-5 text-right text-sm text-gray-400 font-medium">
-                                {new Date(lead.created_at).toLocaleDateString()}
+                                {new Date(lead.updated_at).toLocaleDateString()}
                             </td>
                         </tr>
                     )) : (

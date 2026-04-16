@@ -61,29 +61,33 @@ const Dashboard = () => {
         <div className="min-h-screen bg-[#F8FAFC] pt-24 pb-12">
             <div className="container mx-auto px-6 max-w-7xl">
                 <div className="flex flex-col md:flex-row gap-8">
-                    {/* Sidebar */}
-                    <aside className="w-full md:w-64 space-y-2">
-                        <SidebarLink icon={<Layout className="w-5 h-5" />} label="Overview" active />
-                        <SidebarLink icon={<Package className="w-5 h-5" />} label="My Plans" />
-                        <SidebarLink icon={<CreditCard className="w-5 h-5" />} label="Billing" />
-                        <SidebarLink icon={<Settings className="w-5 h-5" />} label="Settings" />
-                        <button 
-                            onClick={handleLogout}
-                            className="w-full flex items-center gap-3 px-4 py-3 text-red-500 hover:bg-red-50 rounded-xl transition-colors font-medium mt-8"
-                        >
-                            <LogOut className="w-5 h-5" />
-                            Log Out
-                        </button>
+                    {/* Navigation - Horizontal on Mobile, Sidebar on Desktop */}
+                    <aside className="w-full md:w-64">
+                        <div className="flex overflow-x-auto pb-4 md:pb-0 md:flex-col gap-2 -mx-6 md:mx-0 px-6 md:px-0 no-scrollbar">
+                            <SidebarLink icon={<Layout className="w-5 h-5" />} label="Overview" active />
+                            <SidebarLink icon={<Package className="w-5 h-5" />} label="My Plans" />
+                            <SidebarLink icon={<CreditCard className="w-5 h-5" />} label="Billing" />
+                            <SidebarLink icon={<Settings className="w-5 h-5" />} label="Settings" />
+                            <div className="md:mt-8 min-w-max">
+                                <button 
+                                    onClick={handleLogout}
+                                    className="flex items-center gap-3 px-4 py-3 text-red-500 hover:bg-red-50 rounded-xl transition-colors font-medium"
+                                >
+                                    <LogOut className="w-5 h-5" />
+                                    <span>Log Out</span>
+                                </button>
+                            </div>
+                        </div>
                     </aside>
 
                     {/* Main Content */}
                     <main className="flex-1 space-y-8">
                         {/* Welcome Header */}
-                        <header>
-                            <h1 className="text-3xl font-black text-gray-900 font-heading tracking-tight">
+                        <header className="mb-2">
+                            <h1 className="text-2xl md:text-3xl font-black text-gray-900 font-heading tracking-tight">
                                 Welcome Back, {JSON.parse(localStorage.getItem('user'))?.full_name || 'Oxxy Member'}!
                             </h1>
-                            <p className="text-gray-500 mt-1">Here's what's happening with your Oxxy account today.</p>
+                            <p className="text-sm md:text-base text-gray-500 mt-1">Here's what's happening with your Oxxy account today.</p>
                         </header>
 
                         {/* Active Plans Grid */}
@@ -139,7 +143,7 @@ const Dashboard = () => {
 };
 
 const SidebarLink = ({ icon, label, active = false }) => (
-    <button className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all font-medium ${
+    <button className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all font-medium min-w-max md:w-full ${
         active ? 'bg-white text-[#10B981] shadow-sm' : 'text-gray-500 hover:bg-gray-100'
     }`}>
         {icon}
