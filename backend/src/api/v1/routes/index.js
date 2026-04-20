@@ -9,6 +9,7 @@ const adminMiddleware = require('../middlewares/adminMiddleware');
 
 // Health Check
 router.get('/health', (req, res) => res.json({ status: 'healthy', v: '1.0.0' }));
+router.get('/plans', adminController.getPlans); // Reuse controller logic but make it accessible
 
 // Auth Routes
 router.post('/auth/send-otp', authController.sendOTP);
@@ -23,6 +24,7 @@ router.post('/webhook', paymentController.handleWebhook);
 
 // User Routes
 router.get('/user/dashboard', authMiddleware, userController.getDashboardData);
+router.put('/user/profile', authMiddleware, userController.updateProfile);
 
 // Admin Routes
 router.get('/admin/stats', authMiddleware, adminMiddleware, adminController.getDashboardStats);

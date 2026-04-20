@@ -49,19 +49,28 @@ exports.getLeads = async (req, res) => {
   try {
     if (!supabase) return res.status(500).json({ error: 'DB not connected' });
 
-    // Fetch all users
+    // 1. Fetch all users
     const { data: users, error: userError } = await supabase
       .from('users')
       .select('*')
       .order('created_at', { ascending: false });
 
-    // Fetch all PAID orders
+    // 2. Fetch all plans to map interested ones
+    const { data: allPlans } = await supabase.from('plans').select('*');
+    const plansMap = new Map(allPlans?.map(p => [p.id, p]));
+
+    // 3. Fetch all PAID orders
     const { data: paidOrders, error: orderError } = await supabase
       .from('orders')
-      .select('user_email, plan_id, plans(title), amount, created_at')
+      .select('user_email, plan_id, amount, created_at')
       .eq('status', 'PAID');
 
     if (userError || orderError) throw (userError || orderError);
+
+    // Map plans to users manually
+    users.forEach(u => {
+        if (u.interested_plan_id) u.plans = plansMap.get(u.interested_plan_id);
+    });
 
     const paidOrdersMap = new Map();
     paidOrders.forEach(o => {
@@ -69,8 +78,13 @@ exports.getLeads = async (req, res) => {
       paidOrdersMap.get(o.user_email).push(o);
     });
 
-    // 1. Leads: No PAID orders AND lead_status is 'lead' (or null for legacy)
-    const leads = users.filter(u => !paidOrdersMap.has(u.email) && (u.lead_status === 'lead' || !u.lead_status)).map(u => ({
+    // 1. Leads: No PAID orders AND lead_status is one of the active lead states
+    const activeLeadStatuses = ['lead', 'call_scheduled', 'package_interested'];
+    const leads = users.filter(u => {
+      const isLead = !paidOrdersMap.has(u.email);
+      const hasActiveStatus = activeLeadStatuses.includes(u.lead_status) || !u.lead_status;
+      return isLead && hasActiveStatus;
+    }).map(u => ({
       ...u,
       status: 'LEAD',
       potential_saving: '₹40,000 - ₹1,40,000'

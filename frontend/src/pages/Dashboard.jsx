@@ -1,43 +1,67 @@
 import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { Package, Calendar, CreditCard, ChevronRight, Layout, Settings, LogOut, CheckCircle2, Clock } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Package, Calendar, CreditCard, ChevronRight, Layout, Settings, LogOut, CheckCircle2, Clock, ArrowRight, Mail } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 const Dashboard = () => {
     const [orders, setOrders] = useState([]);
+    const [profile, setProfile] = useState(null);
+    const [plans, setPlans] = useState([]);
+    const [activeTab, setActiveTab] = useState('Overview');
     const [loading, setLoading] = useState(true);
     const navigate = useNavigate();
 
+    // Scroll to top when switching tabs
     useEffect(() => {
-        const fetchDashboardData = async () => {
-            const token = localStorage.getItem('token');
-            if (!token) {
+        window.scrollTo(0, 0);
+    }, [activeTab]);
+
+    const fetchDashboardData = async () => {
+        const token = localStorage.getItem('token');
+        if (!token) {
+            navigate('/login');
+            return;
+        }
+
+        try {
+            const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8787/api/v1';
+            
+            // Fetch Dashboard Data
+            const response = await fetch(`${API_BASE_URL}/user/dashboard`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const data = await response.json();
+            
+            if (data.success) {
+                setOrders(data.orders);
+                setProfile(data.profile);
+
+                // Add safety redirect for incomplete profiles
+                if (!data.profile.full_name && data.profile.role !== 'admin') {
+                    navigate('/onboarding');
+                    return;
+                }
+            } else {
+                localStorage.removeItem('token');
                 navigate('/login');
                 return;
             }
 
-            try {
-                const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8787/api/v1';
-                const response = await fetch(`${API_BASE_URL}/user/dashboard`, {
-                    headers: {
-                        'Authorization': `Bearer ${token}`
-                    }
-                });
-                const data = await response.json();
-                if (data.success) {
-                    setOrders(data.orders);
-                } else {
-                    // If unauthorized, clear token and redirect
-                    localStorage.removeItem('token');
-                    navigate('/login');
-                }
-            } catch (err) {
-                console.error('Failed to fetch dashboard data:', err);
-            } finally {
-                setLoading(false);
+            // Fetch Available Plans
+            const plansRes = await fetch(`${API_BASE_URL}/plans`);
+            const plansData = await plansRes.json();
+            if (plansData.success) {
+                setPlans(plansData.plans);
             }
-        };
 
+        } catch (err) {
+            console.error('Failed to fetch dashboard data:', err);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
         fetchDashboardData();
     }, [navigate]);
 
@@ -64,10 +88,30 @@ const Dashboard = () => {
                     {/* Navigation - Horizontal on Mobile, Sidebar on Desktop */}
                     <aside className="w-full md:w-64">
                         <div className="flex overflow-x-auto pb-4 md:pb-0 md:flex-col gap-2 -mx-6 md:mx-0 px-6 md:px-0 no-scrollbar">
-                            <SidebarLink icon={<Layout className="w-5 h-5" />} label="Overview" active />
-                            <SidebarLink icon={<Package className="w-5 h-5" />} label="My Plans" />
-                            <SidebarLink icon={<CreditCard className="w-5 h-5" />} label="Billing" />
-                            <SidebarLink icon={<Settings className="w-5 h-5" />} label="Settings" />
+                            <SidebarLink 
+                                icon={<Layout className="w-5 h-5" />} 
+                                label="Overview" 
+                                active={activeTab === 'Overview'} 
+                                onClick={() => setActiveTab('Overview')}
+                            />
+                            <SidebarLink 
+                                icon={<Package className="w-5 h-5" />} 
+                                label="My Plans" 
+                                active={activeTab === 'My Plans'} 
+                                onClick={() => setActiveTab('My Plans')}
+                            />
+                            <SidebarLink 
+                                icon={<CreditCard className="w-5 h-5" />} 
+                                label="Billing" 
+                                active={activeTab === 'Billing'} 
+                                onClick={() => setActiveTab('Billing')}
+                            />
+                            <SidebarLink 
+                                icon={<Settings className="w-5 h-5" />} 
+                                label="Settings" 
+                                active={activeTab === 'Settings'} 
+                                onClick={() => setActiveTab('Settings')}
+                            />
                             <div className="md:mt-8 min-w-max">
                                 <button 
                                     onClick={handleLogout}
@@ -82,59 +126,75 @@ const Dashboard = () => {
 
                     {/* Main Content */}
                     <main className="flex-1 space-y-8">
-                        {/* Welcome Header */}
-                        <header className="mb-2">
-                            <h1 className="text-2xl md:text-3xl font-black text-gray-900 font-heading tracking-tight">
-                                Welcome Back, {JSON.parse(localStorage.getItem('user'))?.full_name || 'Oxxy Member'}!
-                            </h1>
-                            <p className="text-sm md:text-base text-gray-500 mt-1">Here's what's happening with your Oxxy account today.</p>
-                        </header>
+                        {/* Content Based on Tab */}
+                        {activeTab === 'Overview' && (
+                            <>
+                                {/* Welcome Header */}
+                                <header className="mb-2">
+                                    <h1 className="text-2xl md:text-3xl font-black text-gray-900 font-heading tracking-tight">
+                                        Welcome Back, {profile?.full_name || 'Oxxy Member'}!
+                                    </h1>
+                                    <p className="text-sm md:text-base text-gray-500 mt-1">Here's what's happening with your Oxxy account today.</p>
+                                </header>
+                                <StatusPipeline profile={profile} orders={orders} />
+                                <ActivePlansSection paidOrders={paidOrders} navigate={navigate} />
+                                <PaymentHistorySection orders={orders} paidOrders={paidOrders} />
+                            </>
+                        )}
 
-                        {/* Active Plans Grid */}
-                        <section>
-                            <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
-                                <CheckCircle2 className="w-5 h-5 text-[#10B981]" />
-                                Active Plans
-                            </h2>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                {paidOrders.length > 0 ? (
-                                    paidOrders.map(order => (
-                                        <PlanCard key={order.id} order={order} />
-                                    ))
-                                ) : (
-                                    <div className="col-span-2 bg-white p-8 rounded-3xl border border-dashed border-gray-200 text-center">
-                                        <p className="text-gray-400">No active plans found.</p>
-                                        <button 
-                                            onClick={() => navigate('/')}
-                                            className="text-[#10B981] font-bold mt-2 hover:underline"
-                                        >
-                                            Browse Plans
-                                        </button>
-                                    </div>
-                                )}
+                        {activeTab === 'My Plans' && (
+                            <div className="space-y-6">
+                                <header>
+                                    <h1 className="text-2xl font-black text-gray-900">My Subscriptions</h1>
+                                    <p className="text-gray-500">View and manage your active healthcare plans.</p>
+                                </header>
+                                <ActivePlansSection paidOrders={paidOrders} navigate={navigate} />
                             </div>
-                        </section>
+                        )}
 
-                        {/* Order History */}
-                        <section>
-                            <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
-                                <Clock className="w-5 h-5 text-blue-500" />
-                                Payment History
-                            </h2>
-                            <div className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
-                                {paidOrders.length > 0 ? (
-                                    <div className="divide-y divide-gray-50">
-                                        {paidOrders.map(order => (
-                                            <OrderRow key={order.id} order={order} />
-                                        ))}
-                                    </div>
-                                ) : (
-                                    <div className="p-12 text-center text-gray-400">
-                                        No successful payments found.
-                                    </div>
-                                )}
+                        {activeTab === 'Billing' && (
+                            <div className="space-y-6">
+                                <header>
+                                    <h1 className="text-2xl font-black text-gray-900">Billing & Invoices</h1>
+                                    <p className="text-gray-500">Track your payments and download health card receipts.</p>
+                                </header>
+                                <PaymentHistorySection orders={orders} paidOrders={paidOrders} />
                             </div>
-                        </section>
+                        )}
+
+                        {activeTab === 'Settings' && (
+                            <div className="space-y-6">
+                                <header>
+                                    <h1 className="text-2xl font-black text-gray-900">Account Settings</h1>
+                                    <p className="text-gray-500">Manage your profile and communication preferences.</p>
+                                </header>
+                                <div className="bg-white p-8 rounded-3xl border border-gray-100 max-w-2xl">
+                                    <div className="space-y-4">
+                                        <div className="flex items-center gap-4 p-4 bg-gray-50 rounded-2xl">
+                                            <div className="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center text-[#10B981] font-bold text-lg uppercase">
+                                                {profile?.full_name?.[0] || profile?.email?.[0]}
+                                            </div>
+                                            <div>
+                                                <p className="font-bold text-gray-900">{profile?.full_name}</p>
+                                                <p className="text-sm text-gray-500">{profile?.email}</p>
+                                            </div>
+                                        </div>
+                                        <div className="pt-4 space-y-4">
+                                            <div className="grid grid-cols-2 gap-4">
+                                                <div>
+                                                    <p className="text-[10px] uppercase font-black text-gray-400 tracking-widest mb-1">Status</p>
+                                                    <p className="font-bold text-gray-900 capitalize">{profile?.lead_status?.replace('_', ' ')}</p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-[10px] uppercase font-black text-gray-400 tracking-widest mb-1">Phone</p>
+                                                    <p className="font-bold text-gray-900">{profile?.phone || 'N/A'}</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
                     </main>
                 </div>
             </div>
@@ -142,7 +202,55 @@ const Dashboard = () => {
     );
 };
 
-const SidebarLink = ({ icon, label, active = false }) => (
+const ActivePlansSection = ({ paidOrders, navigate }) => (
+    <section>
+        <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
+            <CheckCircle2 className="w-5 h-5 text-[#10B981]" />
+            Active Plans
+        </h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {paidOrders.length > 0 ? (
+                paidOrders.map(order => (
+                    <PlanCard key={order.id} order={order} />
+                ))
+            ) : (
+                <div className="col-span-2 bg-white p-8 rounded-3xl border border-dashed border-gray-200 text-center">
+                    <p className="text-gray-400">No active plans found.</p>
+                    <button 
+                        onClick={() => navigate('/')}
+                        className="text-[#10B981] font-bold mt-2 hover:underline"
+                    >
+                        Browse Plans
+                    </button>
+                </div>
+            )}
+        </div>
+    </section>
+);
+
+const PaymentHistorySection = ({ orders }) => (
+    <section>
+        <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
+            <Clock className="w-5 h-5 text-blue-500" />
+            Payment History
+        </h2>
+        <div className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
+            <div className="divide-y divide-gray-50">
+                {orders.length > 0 ? (
+                    orders.map((order, idx) => (
+                        <OrderRow key={idx} order={order} />
+                    ))
+                ) : (
+                    <div className="p-12 text-center text-gray-400">
+                        No payment history found.
+                    </div>
+                )}
+            </div>
+        </div>
+    </section>
+);
+
+const SidebarLink = ({ icon, label, active = false, onClick }) => (
     <button className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all font-medium min-w-max md:w-full ${
         active ? 'bg-white text-[#10B981] shadow-sm' : 'text-gray-500 hover:bg-gray-100'
     }`}>
@@ -205,5 +313,86 @@ const OrderRow = ({ order }) => (
         </div>
     </div>
 );
+
+const StatusPipeline = ({ profile, orders }) => {
+    const currentStatus = profile?.lead_status || 'lead';
+    const hasPaidOrder = orders.some(o => o.status === 'PAID');
+    
+    // Final state if paid
+    const activeStatus = hasPaidOrder ? 'converted' : currentStatus;
+
+    const stages = [
+        { id: 'lead', label: 'Enquiry Received', icon: <Mail className="w-5 h-5" />, description: 'Interest captured.' },
+        { 
+            id: 'call_scheduled', 
+            label: 'Call Scheduled', 
+            icon: <Calendar className="w-5 h-5" />, 
+            description: profile?.advisor?.full_name ? `Talk with ${profile.advisor.full_name.split(' ')[0]}` : 'Assigning Expert.' 
+        },
+        { id: 'package_interested', label: 'Package Selected', icon: <Package className="w-5 h-5" />, description: 'Expert recommended.' },
+        { id: 'converted', label: 'Plan Activated', icon: <CheckCircle2 className="w-5 h-5" />, description: 'Welcome to Oxxy.' },
+    ];
+
+    const getStatusIndex = (status) => {
+        const ids = stages.map(s => s.id);
+        const idx = ids.indexOf(status);
+        return idx === -1 ? 0 : idx;
+    };
+
+    const currentIndex = getStatusIndex(activeStatus);
+    const progressWidth = (currentIndex / (stages.length - 1)) * 100;
+
+    return (
+        <section className="mb-12 relative px-4">
+            {/* Progress Line Background */}
+            <div className="absolute top-[34px] left-[60px] right-[60px] h-[3px] bg-gray-100 hidden md:block">
+                {/* Foreground Progress Line */}
+                <motion.div 
+                    initial={{ width: 0 }}
+                    animate={{ width: `${progressWidth}%` }}
+                    transition={{ duration: 1, ease: "easeOut" }}
+                    className="h-full bg-[#10B981] shadow-[0_0_15px_rgba(16,185,129,0.5)]"
+                />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-8 relative z-10">
+                {stages.map((stage, index) => {
+                    const isCompleted = index < currentIndex;
+                    const isActive = index === currentIndex;
+                    
+                    return (
+                        <motion.div 
+                            key={stage.id}
+                            initial={{ opacity: 0, scale: 0.95 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={{ delay: index * 0.1 }}
+                            className="flex flex-col items-center text-center group"
+                        >
+                            {/* Circle Indicator */}
+                            <div className={`w-[70px] h-[70px] rounded-full flex items-center justify-center transition-all duration-500 border-4 ${
+                                isCompleted ? 'bg-emerald-500 border-emerald-500 text-white shadow-lg shadow-emerald-500/20' :
+                                isActive ? 'bg-white border-[#10B981] text-[#10B981] shadow-xl shadow-emerald-500/10' :
+                                'bg-white border-gray-100 text-gray-300'
+                            }`}>
+                                {isCompleted ? <CheckCircle2 className="w-7 h-7" /> : stage.icon}
+                            </div>
+
+                            <div className="mt-4">
+                                <h3 className={`font-black text-xs uppercase tracking-widest transition-colors ${
+                                    isCompleted || isActive ? 'text-gray-900' : 'text-gray-400'
+                                }`}>
+                                    {stage.label}
+                                </h3>
+                                <p className="text-[10px] text-gray-500 mt-1 font-bold leading-tight max-w-[120px] mx-auto">
+                                    {stage.description}
+                                </p>
+                            </div>
+                        </motion.div>
+                    );
+                })}
+            </div>
+        </section>
+    );
+};
 
 export default Dashboard;

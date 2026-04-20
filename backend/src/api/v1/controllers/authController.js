@@ -57,10 +57,14 @@ exports.verifyOTP = async (req, res) => {
         fullName = user.full_name || '';
       } else {
         // Create as a new lead
-        // Note: role removed temporarily to handle missing column in DB
+        const { source } = req.body;
         const { error: insertError } = await supabase
           .from('users')
-          .insert({ email, lead_status: 'lead' });
+          .insert({ 
+            email, 
+            lead_status: 'lead',
+            source: source || 'direct'
+          });
         
         if (insertError) console.error('[Auth DB Error] Failed to create lead:', insertError.message);
       }

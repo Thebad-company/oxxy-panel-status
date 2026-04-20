@@ -47,6 +47,11 @@ const Admin = () => {
 
     const navigate = useNavigate();
 
+    // Scroll to top when switching tabs
+    useEffect(() => {
+        window.scrollTo(0, 0);
+    }, [activeTab]);
+
 
     useEffect(() => {
         const fetchAdminData = async () => {
@@ -169,6 +174,16 @@ const Admin = () => {
                 },
                 body: JSON.stringify({ email: leadEmail, advisor_id: advisorId })
             });
+
+            // After assigning, also update status to call_scheduled
+            if (advisorId) {
+                await fetch(`${API_BASE_URL}/admin/update-lead-status`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: leadEmail, lead_status: 'call_scheduled' })
+                });
+            }
+
             const data = await response.json();
             if (data.success) {
                 // Refresh leads
@@ -572,7 +587,19 @@ const LeadsList = ({ leads, advisors, handleAssignAdvisor, handleUpdateLeadStatu
                                     </div>
                                     <div>
                                         <p className="font-bold text-gray-900">{lead.full_name || 'Prospect User'}</p>
-                                        <p className="text-xs text-gray-500">{lead.email}</p>
+                                        <div className="flex items-center gap-2">
+                                            <p className="text-xs text-gray-500">{lead.email}</p>
+                                            {lead.plans?.title && (
+                                                <span className="px-1.5 py-0.5 bg-emerald-50 text-[#10B981] rounded text-[9px] font-black uppercase tracking-tighter">
+                                                    Interested: {lead.plans.title}
+                                                </span>
+                                            )}
+                                            {lead.source && lead.source !== 'direct' && (
+                                                <span className="px-1.5 py-0.5 bg-blue-50 text-blue-500 rounded text-[9px] font-black uppercase tracking-tighter">
+                                                    {lead.source}
+                                                </span>
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
                             </td>
@@ -596,12 +623,25 @@ const LeadsList = ({ leads, advisors, handleAssignAdvisor, handleUpdateLeadStatu
                                             <option key={adv.id} value={adv.id}>{adv.full_name}</option>
                                         ))}
                                     </select>
-                                    <button 
-                                        onClick={() => handleUpdateLeadStatus(lead.email, 'converted')}
-                                        className="px-4 py-1.5 bg-emerald-50 text-[#10B981] rounded-xl text-[10px] font-black hover:bg-emerald-100 transition-colors uppercase tracking-tight whitespace-nowrap"
+                                    <select 
+                                        className="bg-emerald-50 border-none rounded-xl text-[10px] font-black text-[#10B981] py-1.5 pl-3 pr-8 focus:ring-2 focus:ring-[#10B981] cursor-pointer uppercase tracking-tight"
+                                        onChange={(e) => handleUpdateLeadStatus(lead.email, e.target.value)}
+                                        value={lead.lead_status || 'lead'}
                                     >
-                                        Converted
-                                    </button>
+                                        <option value="lead">Enquiry Received</option>
+                                        <option value="call_scheduled">Call Scheduled</option>
+                                        <option value="package_interested">Package Selected</option>
+                                        <option value="converted">Plan Activated (Convert)</option>
+                                    </select>
+                                    {lead.lead_status === 'call_scheduled' && (
+                                        <button 
+                                            onClick={() => handleUpdateLeadStatus(lead.email, 'package_interested')}
+                                            className="px-3 py-1.5 bg-emerald-500 text-white rounded-xl text-[10px] font-black hover:bg-emerald-600 transition-colors uppercase tracking-tight flex items-center gap-1.5 whitespace-nowrap shadow-lg shadow-emerald-500/20"
+                                        >
+                                            <Package className="w-3.5 h-3.5" />
+                                            Confirm Package
+                                        </button>
+                                    )}
                                     <button 
                                         onClick={() => handleUpdateLeadStatus(lead.email, 'closed')}
                                         className="px-4 py-1.5 bg-gray-50 text-gray-400 rounded-xl text-[10px] font-black hover:bg-gray-100 transition-colors uppercase tracking-tight whitespace-nowrap"

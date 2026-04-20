@@ -163,24 +163,50 @@ const Navbar = () => {
   );
 };
 
-const NavLink = ({ href, children }) => (
-  <a
-    href={href}
-    className="text-sm font-medium text-gray-600 hover:text-[#10B981] transition-colors duration-300 relative group"
-  >
-    {children}
-    <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-[#10B981] transition-all duration-300 group-hover:w-full opacity-0 group-hover:opacity-100"></span>
-  </a>
-);
+const NavLink = ({ href, children }) => {
+  const navigate = useNavigate();
+  const isHomePage = window.location.pathname === '/';
 
-const MobileNavLink = ({ href, onClick, children }) => (
-  <a
-    href={href}
-    onClick={onClick}
-    className="text-lg font-medium text-gray-800 hover:text-[#10B981] py-2 border-b border-gray-100 transition-colors"
-  >
-    {children}
-  </a>
-);
+  const handleClick = (e) => {
+    if (!isHomePage) {
+      e.preventDefault();
+      navigate('/' + href);
+    }
+  };
+
+  return (
+    <a
+      href={href}
+      onClick={handleClick}
+      className="text-sm font-medium text-gray-600 hover:text-[#10B981] transition-colors duration-300 relative group"
+    >
+      {children}
+      <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-[#10B981] transition-all duration-300 group-hover:w-full opacity-0 group-hover:opacity-100"></span>
+    </a>
+  );
+};
+
+const MobileNavLink = ({ href, onClick, children }) => {
+  const navigate = useNavigate();
+  const isHomePage = window.location.pathname === '/';
+
+  const handleClick = (e) => {
+    if (!isHomePage) {
+      e.preventDefault();
+      onClick();
+      navigate('/' + href);
+    }
+  };
+
+  return (
+    <a
+      href={href}
+      onClick={handleClick}
+      className="text-lg font-medium text-gray-800 hover:text-[#10B981] py-2 border-b border-gray-100 transition-colors"
+    >
+      {children}
+    </a>
+  );
+};
 
 export default Navbar;

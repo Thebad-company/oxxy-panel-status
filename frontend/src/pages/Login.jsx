@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, Link } from 'react-router-dom';
 import { Mail, ArrowRight, ShieldCheck, KeyRound, ArrowLeft } from 'lucide-react';
@@ -15,6 +15,11 @@ const Login = () => {
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
+  // Scroll to top when switching steps
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [step]);
+
   const handleNext = async (e) => {
     e.preventDefault();
     if (email === 'admin@oxxy.in') {
@@ -26,7 +31,9 @@ const Login = () => {
     setError('');
     
     try {
-      const response = await axios.post(`${API_BASE_URL}/auth/send-otp`, { email });
+      const params = new URLSearchParams(window.location.search);
+      const source = params.get('utm_source') || 'direct';
+      const response = await axios.post(`${API_BASE_URL}/auth/send-otp`, { email, source });
       if (response.data.success) {
         setStep('otp');
       }
@@ -62,7 +69,9 @@ const Login = () => {
     setError('');
 
     try {
-      const response = await axios.post(`${API_BASE_URL}/auth/verify-otp`, { email, otp });
+      const params = new URLSearchParams(window.location.search);
+      const source = params.get('utm_source') || 'direct';
+      const response = await axios.post(`${API_BASE_URL}/auth/verify-otp`, { email, otp, source });
       if (response.data.success) {
         localStorage.setItem('token', response.data.token);
         localStorage.setItem('user', JSON.stringify(response.data.user));
@@ -74,6 +83,8 @@ const Login = () => {
           navigate('/checkout');
         } else if (response.data.user?.role === 'admin') {
           navigate('/admin');
+        } else if (!response.data.user?.full_name) {
+          navigate('/onboarding');
         } else {
           navigate('/dashboard');
         }
@@ -101,7 +112,6 @@ const Login = () => {
             <div className="text-center mb-10">
               <Link to="/" className="inline-flex items-center gap-2 mb-6 group">
                 <img src="/oxxy_logo.png" alt="Oxxy" className="h-10 w-auto" />
-                <span className="font-heading font-bold text-2xl tracking-tight text-[#10B981]">Oxxy.in</span>
               </Link>
               <h1 className="text-3xl font-black text-gray-900 tracking-tight mb-2">
                 {step === 'email' ? 'Welcome Back' : step === 'password' ? 'Admin Access' : 'Confirm Identity'}
@@ -259,9 +269,7 @@ const Login = () => {
               )}
             </AnimatePresence>
 
-            <p className="mt-10 text-center text-gray-500 font-medium text-sm">
-              Don't have an account? <a href="#" className="text-[#10B981] font-bold hover:underline">Register for Oxxy</a>
-            </p>
+
           </div>
           
           <div className="mt-8 flex items-center justify-center gap-2 text-gray-400">
