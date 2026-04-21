@@ -42,31 +42,51 @@ exports.verifyOTP = async (req, res) => {
 
     otpStore.delete(email);
 
+    // Helper to generate a unique Enquiry ID
+    const generateEnquiryId = () => {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // Avoid ambiguous chars
+      let result = 'OX-';
+      for (let i = 0; i < 6; i++) {
+        result += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return result;
+    };
+
     // 1. Ensure user exists in DB and get their role
     let role = 'user';
     let fullName = '';
+    let enquiryId = '';
+
     if (supabase) {
       const { data: user, error: fetchError } = await supabase
         .from('users')
-        .select('role, full_name')
+        .select('role, full_name, enquiry_id')
         .eq('email', email)
         .single();
 
       if (user) {
         role = user.role || 'user';
         fullName = user.full_name || '';
+        enquiryId = user.enquiry_id || '';
       } else {
         // Create as a new lead
         const { source } = req.body;
+        const newEnquiryId = generateEnquiryId();
+        
         const { error: insertError } = await supabase
           .from('users')
           .insert({ 
             email, 
             lead_status: 'lead',
-            source: source || 'direct'
+            source: source || 'direct',
+            enquiry_id: newEnquiryId
           });
         
-        if (insertError) console.error('[Auth DB Error] Failed to create lead:', insertError.message);
+        if (insertError) {
+          console.error('[Auth DB Error] Failed to create lead:', insertError.message);
+        } else {
+          enquiryId = newEnquiryId;
+        }
       }
     }
 
